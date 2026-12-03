@@ -42,12 +42,30 @@ pipeline {
 
         stage('Verify Health') {
             steps {
-                sh """
-                    curl -fsS http://<YOUR_TARGET_EC2_IP>/health
-                    echo ""
-                """
-            }
-        }
+    withCredentials([sshUserPrivateKey(
+        credentialsId: 'target-ec2-ssh-key',
+        keyFileVariable: 'SSH_KEY',
+        usernameVariable: 'SSH_USER'
+    )]) {
+        sh """
+            ssh -i "\$SSH_KEY" -o StrictHostKeyChecking=no "\${SSH_USER}@13.201.80.131" '
+                set -e
+                mkdir -p /opt/flask-compose-cicd
+                cd /opt/flask-compose-cicd
+                if [ ! -d .git ]; then
+                    git clone -b ${BRANCH_NAME} https://github.com/darshan070700-debug/flask-compose-cicd.git .
+                else
+                    git fetch origin
+                    git checkout ${BRANCH_NAME}
+                    git reset --hard origin/${BRANCH_NAME}
+                fi
+                export APP_VERSION=build-${BUILD_NUMBER}
+                docker compose up -d --build --remove-orphans
+                docker image prune -f
+            '
+        """
+    }
+}
     }
 
     post {
