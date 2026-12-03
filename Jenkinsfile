@@ -2,11 +2,10 @@ pipeline {
     agent any
 
     environment {
-        TARGET_HOST = 'ec2-user@<YOUR_TARGET_EC2_PUBLIC_OR_PRIVATE_IP>'
-        SSH_KEY_ID  = 'target-ec2-ssh-key'
-        APP_DIR     = '/opt/flask-compose-cicd'
         REPO_URL    = 'https://github.com/darshan070700-debug/flask-compose-cicd.git'
         BRANCH_NAME = 'main'
+        TARGET_IP   = '13.201.80.131'
+        APP_DIR     = '/opt/flask-compose-cicd'
     }
 
     stages {
@@ -18,11 +17,16 @@ pipeline {
 
         stage('Deploy to EC2') {
             steps {
-                sshagent(credentials: ["${SSH_KEY_ID}"]) {
+                withCredentials([sshUserPrivateKey(
+                    credentialsId: 'target-ec2-ssh-key',
+                    keyFileVariable: 'SSH_KEY',
+                    usernameVariable: 'SSH_USER'
+                )]) {
                     sh """
-                        ssh -o StrictHostKeyChecking=no ${TARGET_HOST} '
+                        ssh -i "\$SSH_KEY" -o StrictHostKeyChecking=no "\${SSH_USER}@${TARGET_IP}" '
                             set -e
-                            mkdir -p ${APP_DIR}
+                            sudo mkdir -p ${APP_DIR}
+                            sudo chown -R \$(whoami):\$(whoami) ${APP_DIR}
                             cd ${APP_DIR}
                             if [ ! -d .git ]; then
                                 git clone -b ${BRANCH_NAME} ${REPO_URL} .
@@ -43,7 +47,8 @@ pipeline {
         stage('Verify Health') {
             steps {
                 sh """
-                    curl -fsS http://13.201.80.131/health
+                    sleep 5
+                    curl -fsS http://${TARGET_IP}/health
                     echo ""
                 """
             }
