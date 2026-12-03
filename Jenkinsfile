@@ -5,7 +5,7 @@ pipeline {
         TARGET_HOST = 'ec2-user@<YOUR_TARGET_EC2_PUBLIC_OR_PRIVATE_IP>'
         SSH_KEY_ID  = 'target-ec2-ssh-key'
         APP_DIR     = '/opt/flask-compose-cicd'
-        REPO_URL    = 'https://github.com/<YOUR_GITHUB_USERNAME>/flask-compose-cicd.git'
+        REPO_URL    = 'https://github.com/darshan070700-debug/flask-compose-cicd.git'
         BRANCH_NAME = 'main'
     }
 
@@ -43,7 +43,7 @@ pipeline {
         stage('Verify Health') {
             steps {
                 sh """
-                    curl -fsS http://<YOUR_TARGET_EC2_IP>/health
+                    curl -fsS http://13.201.80.131/health
                     echo ""
                 """
             }
